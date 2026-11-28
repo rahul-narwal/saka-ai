@@ -4,6 +4,8 @@ dist/
 out/
 coverage/
 *.log
+__pycache__/
+*.pyc
 
 # Secrets and local settings
 .env
