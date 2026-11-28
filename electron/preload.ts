@@ -1,7 +1,7 @@
 import { contextBridge, ipcRenderer } from 'electron';
 contextBridge.exposeInMainWorld('saka', {
   getState:()=>ipcRenderer.invoke('state'), setPermission:(value:unknown)=>ipcRenderer.invoke('permission',value),
-  setTheme:(value:unknown)=>ipcRenderer.invoke('theme',value), setShortcut:(value:string)=>ipcRenderer.invoke('shortcut',value), clearAudit:()=>ipcRenderer.invoke('clear-audit'),
+  setTheme:(value:unknown)=>ipcRenderer.invoke('theme',value), setAlwaysOnTop:(value:boolean)=>ipcRenderer.invoke('always-on-top',value), setShortcut:(value:string)=>ipcRenderer.invoke('shortcut',value), clearAudit:()=>ipcRenderer.invoke('clear-audit'),
   stop:()=>ipcRenderer.invoke('stop'), toggle:()=>ipcRenderer.invoke('toggle'), hide:()=>ipcRenderer.invoke('hide'),
   chat:(value:unknown)=>ipcRenderer.invoke('chat',value), stopChat:()=>ipcRenderer.invoke('chat-stop'), testChat:()=>ipcRenderer.invoke('chat-test'), discoverChat:()=>ipcRenderer.invoke('chat-discover'),
   cloudKeyStatus:()=>ipcRenderer.invoke('cloud-key-status'),cloudKeySave:()=>ipcRenderer.invoke('cloud-key-save'),cloudKeyDelete:()=>ipcRenderer.invoke('cloud-key-delete'),cloudTest:()=>ipcRenderer.invoke('cloud-test'),cloudChat:(value:unknown)=>ipcRenderer.invoke('cloud-chat',value),

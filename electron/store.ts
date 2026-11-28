@@ -19,7 +19,7 @@ export class Store {
   state():State {
     const values = Object.fromEntries(this.db.prepare('SELECT name,granted FROM permissions').all().map(row=>[row.name,!!row.granted])) as Record<Permission,boolean>;
     const theme = this.db.prepare("SELECT value FROM settings WHERE key='theme'").get()?.value === 'light' ? 'light' : 'dark';
-    return {permissions:values,theme,shortcut:this.get('shortcut') || 'CommandOrControl+Shift+Space',audit:this.db.prepare('SELECT id,time,event FROM audit ORDER BY id DESC LIMIT 200').all() as State['audit']};
+    return {permissions:values,theme,shortcut:this.get('shortcut') || 'CommandOrControl+Shift+Space',alwaysOnTop:this.get('alwaysOnTop')!=='false',audit:this.db.prepare('SELECT id,time,event FROM audit ORDER BY id DESC LIMIT 200').all() as State['audit']};
   }
   permission(name:Permission,granted:boolean) { this.db.exec('BEGIN IMMEDIATE'); try {this.db.prepare('UPDATE permissions SET granted=? WHERE name=?').run(Number(granted),name); this.audit(`Permission ${name}: ${granted?'granted':'revoked'}`); this.db.exec('COMMIT');} catch(error){this.db.exec('ROLLBACK');throw error;} }
   setting(key:string,value:string) { this.db.prepare('INSERT INTO settings(key,value) VALUES (?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value').run(key,value); }
