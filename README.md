@@ -6,7 +6,11 @@ SAKA AI is a Windows-first, permission-aware desktop assistant. It helps people 
 
 ## Phase 01 status
 
-This repository contains the product foundation only: requirements, architecture, safety boundaries, a one-month roadmap, and a truthful competition-evidence workflow. It deliberately does **not** implement the desktop application yet.
+The Phase 02 branch contains an early Electron desktop companion, local permission settings, and audit history. Screen, microphone, file and AI capabilities are not implemented.
+
+## Run locally
+
+Install Node.js 24 and run `npm ci`, then `npm run dev` to build and launch the desktop app. Use `npm run build`, `npm test`, `npm run lint`, and `npm run smoke` for checks. The default shortcut is Ctrl+Shift+Space; the tray menu provides hide and quit actions.
 
 ## Planned MVP
 

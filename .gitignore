@@ -1,8 +1,10 @@
 # Dependencies and builds
 node_modules/
 dist/
+dist-electron/
 out/
 coverage/
+test-results/
 *.log
 __pycache__/
 *.pyc
