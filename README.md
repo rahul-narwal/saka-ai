@@ -4,13 +4,13 @@
 
 SAKA AI is a Windows-first, permission-aware desktop assistant. It helps people understand an approved screen region, find approved local files, and run previewed actions without leaving their current app.
 
-## Phase 01 status
+## Current status
 
-The Phase 02 branch contains an early Electron desktop companion, local permission settings, and audit history. Screen, microphone, file and AI capabilities are not implemented.
+The feature branch contains an early Electron companion and partial screen, file-search and AI features. See [feature status](docs/FEATURE_STATUS.md) for what has been verified and what remains.
 
 ## Run locally
 
-Install Node.js 24 and run `npm ci`, then `npm run dev` to build and launch the desktop app. Use `npm run build`, `npm test`, `npm run lint`, and `npm run smoke` for checks. The default shortcut is Ctrl+Shift+Space; the tray menu provides hide and quit actions.
+Install Node.js 24 and run `npm ci`, then `npm run build` once. Use `npm start` to launch the existing build, or `npm run dev` to rebuild and launch. Use `npm test`, `npm run lint`, and `npm run smoke` for checks. The default shortcut is Ctrl+Shift+Space; the tray menu provides hide and quit actions.
 
 Chat supports a local Ollama server and an experimental OpenAI text adapter. OpenAI key entry uses a native Windows credential prompt and encrypted local storage; cloud requests require external AI permission and confirmation. The native credential flow and live OpenAI calls still need end-to-end verification. API billing is separate from ChatGPT subscriptions. Vision supports on-demand screen/window previews, region cropping and local English OCR. Voice supports system text-to-speech. Finder searches names and TXT, Markdown and CSV contents in approved folders. OpenAI image and audio input, cloud speech and richer document extraction are not yet implemented.
 
