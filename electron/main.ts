@@ -4,8 +4,12 @@ import { pathToFileURL } from 'node:url';
 import { authorizeSender, validateRequest } from './security';
 import { clampToWorkArea } from './window-position';
 import { Store } from './store';
+import { streamLocalChat, type ChatRequest } from './local-chat';
 
 let win:BrowserWindow; let tray:Tray; let store:Store; let expanded=false; let quitting=false;
+let activeShortcut='';
+let chatController:AbortController|undefined;
+function changeShortcut(value:string){if(value===activeShortcut)return; if(!globalShortcut.register(value,()=>toggle())) throw new Error('Shortcut is unavailable or already in use'); const previous=activeShortcut; activeShortcut=value; if(previous)globalShortcut.unregister(previous); store.setting('shortcut',value);}
 const icon = nativeImage.createFromDataURL('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAIUlEQVQ4T2NkoBAwUqifgWEmGJgYGBgY/4fRMAwGhgEA5zQCHxAvZ1MAAAAASUVORK5CYII=');
 function toggle(){ expanded=!expanded; const bounds=win.getBounds(); const area=screen.getDisplayMatching(bounds).workArea; win.setBounds(clampToWorkArea({...bounds,width:expanded?390:120,height:expanded?620:120},area),true); win.webContents.send('expanded',expanded); win.show(); if(expanded) win.focus(); }
 function create(){
@@ -16,16 +20,18 @@ function create(){
   win.on('moved',()=>{const [px,py]=win.getPosition();store.setting('x',String(px));store.setting('y',String(py));});
   win.on('close',e=>{if(!quitting){e.preventDefault();win.hide();}});
   win.webContents.setWindowOpenHandler(()=>({action:'deny'})); win.webContents.on('will-navigate',e=>e.preventDefault());
-  tray=new Tray(icon); tray.setToolTip('SAKA AI'); tray.setContextMenu(Menu.buildFromTemplate([{label:'Show SAKA',click:()=>win.show()},{label:'Hide SAKA',click:()=>win.hide()},{label:'Open settings',click:()=>{if(!expanded)toggle();else win.show();}},{type:'separator'},{label:'Quit',click:()=>{quitting=true;app.quit();}}])); tray.on('double-click',()=>win.show());
+  tray=new Tray(icon); tray.setToolTip('SAKA AI'); tray.setContextMenu(Menu.buildFromTemplate([{label:'Show SAKA',click:()=>win.showInactive()},{label:'Hide SAKA',click:()=>win.hide()},{label:'Open settings',click:()=>{if(!expanded)toggle();else {win.show();win.focus();}win.webContents.send('page','Settings');}},{type:'separator'},{label:'Quit',click:()=>{quitting=true;app.quit();}}])); tray.on('double-click',()=>win.showInactive());
+  const reposition=()=>{if(!win.isDestroyed()){const bounds=win.getBounds();win.setBounds(clampToWorkArea(bounds,screen.getDisplayMatching(bounds).workArea));}};
+  screen.on('display-removed',reposition);screen.on('display-metrics-changed',reposition);
 }
 if(!app.requestSingleInstanceLock()) app.quit(); else {
   app.on('second-instance',()=>win?.show());
   app.whenReady().then(()=>{
     store=new Store(join(app.getPath('userData'),'saka.sqlite')); create();
-    const handlers:Record<string,(_value:unknown)=>unknown>={state:()=>store.state(),permission:value=>{const v=value as {permission:import('../src/shared').Permission;granted:boolean};store.permission(v.permission,v.granted);return store.state();},theme:value=>{store.setting('theme',value as string);return store.state();},'clear-audit':()=>{store.db.exec('DELETE FROM audit');return store.state();},stop:()=>{store.audit('Emergency stop requested; no active operations');return store.state();},toggle:()=>toggle(),hide:()=>win.hide()};
+    const handlers:Record<string,(_value:unknown)=>unknown>={state:()=>store.state(),permission:value=>{const v=value as {permission:import('../src/shared').Permission;granted:boolean};store.permission(v.permission,v.granted);return store.state();},theme:value=>{store.setting('theme',value as string);return store.state();},shortcut:value=>{changeShortcut(value as string);return store.state();},chat:async value=>{if(chatController)throw new Error('Generation already active');const controller=new AbortController();chatController=controller;try{await streamLocalChat(value as ChatRequest,controller.signal,token=>{if(!win.isDestroyed())win.webContents.send('chat-token',token);});}finally{chatController=undefined;}},'chat-stop':()=>chatController?.abort(),'chat-test':async()=>{const response=await fetch('http://127.0.0.1:11434/api/tags',{signal:AbortSignal.timeout(5000)});if(!response.ok)throw new Error('Local provider unavailable');return true;},'clear-audit':()=>{store.db.exec('DELETE FROM audit');return store.state();},stop:()=>{chatController?.abort();store.audit('Emergency stop requested');return store.state();},toggle:()=>toggle(),hide:()=>win.hide()};
     const trustedUrl=pathToFileURL(join(__dirname,'../dist/index.html')).href;
     for(const [channel,handler] of Object.entries(handlers)) ipcMain.handle(channel,(event,...args)=>{const frame=event.senderFrame;if(win.isDestroyed()||!frame||!authorizeSender({sameSender:event.sender===win.webContents,mainFrame:frame===win.webContents.mainFrame,url:frame.url,trustedUrl})) throw new Error('Unauthorized sender');return handler(validateRequest(channel,args));});
-    globalShortcut.register('CommandOrControl+Shift+Space',()=>toggle());
+    try{changeShortcut(store.get('shortcut')||'CommandOrControl+Shift+Space');}catch{console.error('Global shortcut could not be registered');}
   }).catch(error=>{console.error('Startup failed',error);app.quit();});
   app.on('before-quit',()=>{quitting=true;globalShortcut.unregisterAll();store?.close();tray?.destroy();});
 }
