@@ -1,5 +1,6 @@
-import { app, BrowserWindow, desktopCapturer, globalShortcut, ipcMain, Menu, nativeImage, screen, Tray } from 'electron';
-import { join } from 'node:path';
+import { app, BrowserWindow, desktopCapturer, dialog, globalShortcut, ipcMain, Menu, nativeImage, screen, shell, Tray } from 'electron';
+import { join, dirname, parse } from 'node:path';
+import { promises as fs } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { authorizeSender, validateRequest } from './security';
 import { clampToWorkArea } from './window-position';
@@ -7,10 +8,12 @@ import { Store } from './store';
 import { streamLocalChat, type ChatRequest } from './local-chat';
 import { discoverLocal } from './discovery';
 import { createWorker } from 'tesseract.js';
+import { searchRoots, within, type SearchOptions } from './finder';
 
 let win:BrowserWindow; let tray:Tray; let store:Store; let expanded=false; let quitting=false;
 let activeShortcut='';
 let chatController:AbortController|undefined;
+let finderController:AbortController|undefined;let finderResults=new Set<string>();
 function changeShortcut(value:string){if(value===activeShortcut)return; if(!globalShortcut.register(value,()=>toggle())) throw new Error('Shortcut is unavailable or already in use'); const previous=activeShortcut; activeShortcut=value; if(previous)globalShortcut.unregister(previous); store.setting('shortcut',value);}
 const icon = nativeImage.createFromDataURL('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAIUlEQVQ4T2NkoBAwUqifgWEmGJgYGBgY/4fRMAwGhgEA5zQCHxAvZ1MAAAAASUVORK5CYII=');
 function toggle(){ expanded=!expanded; const bounds=win.getBounds(); const area=screen.getDisplayMatching(bounds).workArea; win.setBounds(clampToWorkArea({...bounds,width:expanded?390:120,height:expanded?620:120},area),true); win.webContents.send('expanded',expanded); win.show(); if(expanded) win.focus(); }
@@ -34,6 +37,14 @@ if(!app.requestSingleInstanceLock()) app.quit(); else {
     handlers['chat-discover']=async()=>{let gpu='Unavailable';try{const info=await app.getGPUInfo('basic') as {gpuDevice?:{deviceString?:string}[]};const devices=info.gpuDevice;if(Array.isArray(devices))gpu=devices.map(d=>String(d.deviceString||'GPU detected')).join(', ')||gpu;}catch{/* GPU details are optional */}return discoverLocal(gpu);};
     handlers['capture-sources']=async()=>{if(!store.state().permissions.screen)throw new Error('Screen capture permission is not granted');const sources=await desktopCapturer.getSources({types:['screen','window'],thumbnailSize:{width:1920,height:1080},fetchWindowIcons:false});if(!store.state().permissions.screen)throw new Error('Screen capture permission was revoked');return sources.filter(s=>!s.thumbnail.isEmpty()).map(s=>({id:s.id,name:s.name,image:s.thumbnail.toDataURL()}));};
     handlers.ocr=async value=>{if(!store.state().permissions.screen)throw new Error('Screen capture permission is not granted');const worker=await createWorker('eng',1,{langPath:join(app.getAppPath(),'node_modules','@tesseract.js-data','eng','4.0.0_best_int'),cacheMethod:'none'});try{const data=Buffer.from((value as string).split(',')[1],'base64');const result=await worker.recognize(data);if(!store.state().permissions.screen)throw new Error('Screen permission revoked');return result.data.text;}finally{await worker.terminate();}};
+    const roots=()=>store.db.prepare('SELECT path FROM approved_roots ORDER BY path').all().map(row=>String(row.path));
+    const allowed=()=>store.state().permissions.folders;
+    handlers['finder-roots']=()=>roots();
+    handlers['finder-add']=async()=>{if(!allowed())throw new Error('Folder permission required');const result=await dialog.showOpenDialog(win,{properties:['openDirectory'],title:'Choose a folder for SAKA Finder'});if(result.canceled||!result.filePaths[0])return roots();const root=await fs.realpath(result.filePaths[0]);if(root===parse(root).root)throw new Error('Choose a folder rather than an entire drive');if(!allowed())throw new Error('Permission revoked');store.db.prepare('INSERT OR IGNORE INTO approved_roots(path) VALUES (?)').run(root);store.audit('Finder folder approved');return roots();};
+    handlers['finder-remove']=value=>{finderController?.abort();finderResults.clear();store.db.prepare('DELETE FROM approved_roots WHERE path=?').run(value as string);store.audit('Finder folder removed');return roots();};
+    handlers['finder-search']=async value=>{if(!allowed())throw new Error('Folder permission required');if(finderController)throw new Error('Search already running');const controller=new AbortController();finderController=controller;finderResults.clear();try{const output=await searchRoots(roots(),value as SearchOptions,controller.signal,allowed,count=>{if(!win.isDestroyed())win.webContents.send('finder-progress',count)});if(!allowed()||controller.signal.aborted)throw new Error('Search cancelled');finderResults=new Set(output.results.map(r=>r.path));return output;}finally{finderController=undefined;}};
+    handlers['finder-cancel']=()=>finderController?.abort();
+    handlers['finder-open']=async value=>{const request=value as {path:string;folder:boolean};if(!allowed()||!finderResults.has(request.path))throw new Error('File not approved');const target=await fs.realpath(request.path);if(target!==request.path||!roots().some(root=>within(root,target)))throw new Error('File outside approved folders');const confirm=await dialog.showMessageBox(win,{type:'question',buttons:['Cancel','Open'],defaultId:0,cancelId:0,message:request.folder?'Open the containing folder?':'Open this file?',detail:request.path});if(confirm.response!==1||!allowed()||!finderResults.has(request.path))return;const rechecked=await fs.realpath(request.path);if(rechecked!==target||!roots().some(root=>within(root,rechecked)))throw new Error('File changed');const error=await shell.openPath(request.folder?dirname(rechecked):rechecked);if(error)throw new Error('Could not open selection');};
     const trustedUrl=pathToFileURL(join(__dirname,'../dist/index.html')).href;
     for(const [channel,handler] of Object.entries(handlers)) ipcMain.handle(channel,(event,...args)=>{const frame=event.senderFrame;if(win.isDestroyed()||!frame||!authorizeSender({sameSender:event.sender===win.webContents,mainFrame:frame===win.webContents.mainFrame,url:frame.url,trustedUrl})) throw new Error('Unauthorized sender');return handler(validateRequest(channel,args));});
     try{changeShortcut(store.get('shortcut')||'CommandOrControl+Shift+Space');}catch{console.error('Global shortcut could not be registered');}

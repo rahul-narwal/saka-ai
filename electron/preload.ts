@@ -5,6 +5,8 @@ contextBridge.exposeInMainWorld('saka', {
   stop:()=>ipcRenderer.invoke('stop'), toggle:()=>ipcRenderer.invoke('toggle'), hide:()=>ipcRenderer.invoke('hide'),
   chat:(value:unknown)=>ipcRenderer.invoke('chat',value), stopChat:()=>ipcRenderer.invoke('chat-stop'), testChat:()=>ipcRenderer.invoke('chat-test'), discoverChat:()=>ipcRenderer.invoke('chat-discover'),
   captureSources:()=>ipcRenderer.invoke('capture-sources'), ocr:(image:string)=>ipcRenderer.invoke('ocr',image),
+  finderRoots:()=>ipcRenderer.invoke('finder-roots'),finderAdd:()=>ipcRenderer.invoke('finder-add'),finderRemove:(path:string)=>ipcRenderer.invoke('finder-remove',path),finderSearch:(value:unknown)=>ipcRenderer.invoke('finder-search',value),finderCancel:()=>ipcRenderer.invoke('finder-cancel'),finderOpen:(value:unknown)=>ipcRenderer.invoke('finder-open',value),
+  onFinderProgress:(callback:(count:number)=>void)=>{const listener=(_event:Electron.IpcRendererEvent,count:number)=>callback(count);ipcRenderer.on('finder-progress',listener);return ()=>ipcRenderer.removeListener('finder-progress',listener);},
   onToken:(callback:(value:string)=>void)=>{const listener=(_event:Electron.IpcRendererEvent,value:string)=>callback(value);ipcRenderer.on('chat-token',listener);return ()=>ipcRenderer.removeListener('chat-token',listener);},
   onExpanded:(callback:(value:boolean)=>void)=>{const listener=(_event:Electron.IpcRendererEvent,value:boolean)=>callback(value);ipcRenderer.on('expanded',listener);return ()=>ipcRenderer.removeListener('expanded',listener);},
   onPage:(callback:(value:string)=>void)=>{const listener=(_event:Electron.IpcRendererEvent,value:string)=>callback(value);ipcRenderer.on('page',listener);return ()=>ipcRenderer.removeListener('page',listener);}
