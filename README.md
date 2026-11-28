@@ -12,7 +12,7 @@ The Phase 02 branch contains an early Electron desktop companion, local permissi
 
 Install Node.js 24 and run `npm ci`, then `npm run dev` to build and launch the desktop app. Use `npm run build`, `npm test`, `npm run lint`, and `npm run smoke` for checks. The default shortcut is Ctrl+Shift+Space; the tray menu provides hide and quit actions.
 
-The chat can connect to an Ollama server at `127.0.0.1:11434`. Install and start Ollama separately, obtain a model under its own terms, then enter its name in Settings and test the connection. Requests and conversation context are sent to that local server; conversation text is not saved by SAKA. Cloud providers, vision, voice and Finder are not yet implemented.
+The chat can connect to an Ollama server at `127.0.0.1:11434`. Install and start Ollama separately, obtain a model under its own terms, then select it in Settings. Requests and conversation context are sent to that local server; conversation text is not saved by SAKA. Vision supports on-demand screen/window previews, region cropping and local English OCR. Voice supports system text-to-speech. Cloud providers, image explanation, microphone input and Finder are not yet implemented.
 
 ## Planned MVP
 
