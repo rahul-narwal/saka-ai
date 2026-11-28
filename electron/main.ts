@@ -5,6 +5,7 @@ import { authorizeSender, validateRequest } from './security';
 import { clampToWorkArea } from './window-position';
 import { Store } from './store';
 import { streamLocalChat, type ChatRequest } from './local-chat';
+import { discoverLocal } from './discovery';
 
 let win:BrowserWindow; let tray:Tray; let store:Store; let expanded=false; let quitting=false;
 let activeShortcut='';
@@ -29,6 +30,7 @@ if(!app.requestSingleInstanceLock()) app.quit(); else {
   app.whenReady().then(()=>{
     store=new Store(join(app.getPath('userData'),'saka.sqlite')); create();
     const handlers:Record<string,(_value:unknown)=>unknown>={state:()=>store.state(),permission:value=>{const v=value as {permission:import('../src/shared').Permission;granted:boolean};store.permission(v.permission,v.granted);return store.state();},theme:value=>{store.setting('theme',value as string);return store.state();},shortcut:value=>{changeShortcut(value as string);return store.state();},chat:async value=>{if(chatController)throw new Error('Generation already active');const controller=new AbortController();chatController=controller;try{await streamLocalChat(value as ChatRequest,controller.signal,token=>{if(!win.isDestroyed())win.webContents.send('chat-token',token);});}finally{chatController=undefined;}},'chat-stop':()=>chatController?.abort(),'chat-test':async()=>{const response=await fetch('http://127.0.0.1:11434/api/tags',{signal:AbortSignal.timeout(5000)});if(!response.ok)throw new Error('Local provider unavailable');return true;},'clear-audit':()=>{store.db.exec('DELETE FROM audit');return store.state();},stop:()=>{chatController?.abort();store.audit('Emergency stop requested');return store.state();},toggle:()=>toggle(),hide:()=>win.hide()};
+    handlers['chat-discover']=async()=>{let gpu='Unavailable';try{const info=await app.getGPUInfo('basic') as {gpuDevice?:{deviceString?:string}[]};const devices=info.gpuDevice;if(Array.isArray(devices))gpu=devices.map(d=>String(d.deviceString||'GPU detected')).join(', ')||gpu;}catch{/* GPU details are optional */}return discoverLocal(gpu);};
     const trustedUrl=pathToFileURL(join(__dirname,'../dist/index.html')).href;
     for(const [channel,handler] of Object.entries(handlers)) ipcMain.handle(channel,(event,...args)=>{const frame=event.senderFrame;if(win.isDestroyed()||!frame||!authorizeSender({sameSender:event.sender===win.webContents,mainFrame:frame===win.webContents.mainFrame,url:frame.url,trustedUrl})) throw new Error('Unauthorized sender');return handler(validateRequest(channel,args));});
     try{changeShortcut(store.get('shortcut')||'CommandOrControl+Shift+Space');}catch{console.error('Global shortcut could not be registered');}
