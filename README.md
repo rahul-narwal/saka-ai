@@ -12,7 +12,7 @@ The feature branch contains an early Electron companion and partial screen, file
 
 Install Node.js 24 and run `npm ci`, then `npm run build` once. Use `npm start` to launch the existing build, or `npm run dev` to rebuild and launch. Use `npm test`, `npm run lint`, and `npm run smoke` for checks. The default shortcut is Ctrl+Shift+Space; the tray menu provides hide and quit actions.
 
-Chat supports a local Ollama server and an experimental OpenAI text adapter. OpenAI key entry uses a native Windows credential prompt and encrypted local storage; cloud requests require external AI permission and confirmation. The native credential flow and live OpenAI calls still need end-to-end verification. API billing is separate from ChatGPT subscriptions. Vision supports on-demand screen/window previews, region cropping and local English OCR. Voice supports system text-to-speech. Finder searches names and TXT, Markdown and CSV contents in approved folders. OpenAI image and audio input, cloud speech and richer document extraction are not yet implemented.
+Chat supports a local Ollama server and an optional OpenAI provider. Ollama agent actions require a separately installed, tool-capable model; SAKA does not download one automatically. OpenAI requires a key, appropriate billing and confirmation, and is not required for local search or OCR. The live provider integrations remain unverified. Vision supports capture, crop and local English OCR; screenshot attachment to OpenAI chat is experimental. Voice supports system text-to-speech. Finder searches names and TXT, Markdown and CSV contents in approved folders. Audio input, cloud speech and richer document extraction are not yet implemented.
 
 ## Planned MVP
 
