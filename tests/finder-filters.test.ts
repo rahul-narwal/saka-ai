@@ -1,0 +1,7 @@
+import {it,expect} from 'vitest';
+import {promises as fs} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {searchRoots,searchSchema} from '../electron/finder';
+it('filters approved files by inclusive size and UTC modified date',async()=>{const temp=await fs.mkdtemp(join(tmpdir(),'saka-filters-'));try{const root=await fs.realpath(temp);for(const [name,data,date] of [['report-small.txt','abc','2025-01-01T12:00:00Z'],['report-match.txt','123456','2025-02-01T23:59:59Z'],['report-large.txt','123456789','2025-03-01T00:00:00Z']]){const file=join(root,name);await fs.writeFile(file,data);await fs.utimes(file,new Date(date),new Date(date));}const options=searchSchema.parse({query:'report',extension:'txt',content:false,minBytes:6,maxBytes:6,modifiedFrom:'2025-02-01',modifiedTo:'2025-02-01'});const result=await searchRoots([root],options,new AbortController().signal,()=>true,()=>{});expect(result.results.map(x=>x.name)).toEqual(['report-match.txt']);}finally{await fs.rm(temp,{recursive:true,force:true});}});
+it('rejects invalid or reversed filter ranges',()=>{const base={query:'report',extension:'',content:false};expect(searchSchema.safeParse({...base,minBytes:5,maxBytes:4}).success).toBe(false);expect(searchSchema.safeParse({...base,modifiedFrom:'2025-03-01',modifiedTo:'2025-02-01'}).success).toBe(false);expect(searchSchema.safeParse({...base,modifiedFrom:'2025-02-30'}).success).toBe(false);});
