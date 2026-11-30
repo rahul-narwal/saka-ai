@@ -4,7 +4,7 @@ Status describes code present on the current branch, not an assertion that every
 
 | Feature | Status | Verification and remaining work |
 |---|---|---|
-| Companion | Partial | Electron smoke tests cover opening and collapsing. Dragging, multi-monitor behavior, transparent click-through and separate settings need manual verification or implementation. |
+| Companion | Partial | Compact assistant and full-workspace modes share the current conversation and draft. Desktop tests cover mode switching and privacy navigation. Conversation history is session-only; microphone input, accounts, persistent upload history and multi-monitor behavior remain incomplete. |
 | OpenAI text | Experimental | Simulated streaming test exists. Native credential entry and a live paid response have not been verified; explicit user consent and configured API billing are required. |
 | Ollama text | Partial | A real qwen3:1.7b response and model-selected Finder call passed on this Windows machine with a temporary document. Other models and follow-up clipboard actions remain unverified. |
 | Vision | Partial | Local model can request permission-gated display OCR. A real model and OCR selected a synthetic code line in a desktop integration test; real desktop selection and non-English OCR remain unverified. OpenAI image support remains experimental. |
