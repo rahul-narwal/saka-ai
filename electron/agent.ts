@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import type { ChatRequest } from './local-chat';
+import type { Annotation } from './guide-types';
 
 export const searchArgs=z.object({query:z.string().trim().min(1).max(200),extension:z.string().regex(/^\.?[a-zA-Z0-9]{0,10}$/),content:z.boolean()}).strict();
 export const copyArgs=z.object({path:z.string().min(1).max(32768)}).strict();
@@ -8,7 +9,7 @@ export const agentTools=[
  {type:'function',name:'copy_verified_file_path',description:'Copy a path from a previous search result after the user explicitly requests copying it.',strict:true,parameters:{type:'object',properties:{path:{type:'string'}},required:['path'],additionalProperties:false}}
 ];
 type OutputItem={type:string;name?:string;arguments?:string;call_id?:string;[key:string]:unknown};
-export type Adapter={search:(args:z.infer<typeof searchArgs>,signal:AbortSignal)=>Promise<unknown>;copy:(path:string,signal:AbortSignal)=>Promise<unknown>;approveDisclosure:(result:unknown)=>Promise<boolean>;allowed:()=>boolean;filesAllowed:()=>boolean};
+export type Adapter={search:(args:z.infer<typeof searchArgs>,signal:AbortSignal)=>Promise<unknown>;copy:(path:string,signal:AbortSignal)=>Promise<unknown>;approveDisclosure:(result:unknown)=>Promise<boolean>;allowed:()=>boolean;filesAllowed:()=>boolean;screenAllowed?:()=>boolean;captureScreen?:(signal:AbortSignal)=>Promise<unknown>;annotate?:(value:Annotation,signal:AbortSignal)=>Promise<unknown>};
 export async function runAgent(request:ChatRequest & {maxOutputTokens:number;image?:string},key:string,signal:AbortSignal,adapter:Adapter,onToken:(text:string)=>void,onUsage:(u:{inputTokens:number;outputTokens:number})=>void,fetcher:typeof fetch=fetch){
  const lastUser=request.messages.map(m=>m.role).lastIndexOf('user');
  const input:unknown[]=request.messages.map((m,index)=>({role:m.role,content:request.image&&index===lastUser?[{type:'input_text',text:m.content},{type:'input_image',image_url:request.image}]:m.content}));

@@ -12,7 +12,7 @@ The feature branch contains an early Electron companion and partial screen, file
 
 Install Node.js 24 and run `npm ci`, then `npm run build` once. Use `npm start` to launch the existing build, or `npm run dev` to rebuild and launch. Use `npm test`, `npm run lint`, and `npm run smoke` for checks. The default shortcut is Ctrl+Shift+Space; the tray menu provides hide and quit actions.
 
-Chat supports a local Ollama server and an optional OpenAI provider. Ollama agent actions require a separately installed, tool-capable model; SAKA does not download one automatically. OpenAI requires a key, appropriate billing and confirmation, and is not required for local search or OCR. The live provider integrations remain unverified. Vision supports capture, crop and local English OCR; screenshot attachment to OpenAI chat is experimental. Voice supports system text-to-speech. Finder searches names and TXT, Markdown and CSV contents in approved folders. Audio input, cloud speech and richer document extraction are not yet implemented.
+Chat supports local Ollama and optional OpenAI. Ollama agent actions require a separately installed, tool-capable model; SAKA does not download one automatically. The installed qwen3:1.7b model was tested with a temporary document. For local screen help, enable screen capture in Privacy, select Ollama and a tool-capable model, then ask about your screen and approve the display selection. SAKA uses local English OCR, not local image understanding. Its temporary click-through annotations can become inaccurate when a window moves or scrolls; clear them using the plus menu or Stop. OpenAI requires separate billing and consent. Speech recognition and richer document extraction are not yet implemented.
 
 ## Planned MVP
 

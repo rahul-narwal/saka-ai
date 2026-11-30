@@ -1,0 +1,3 @@
+import { it,expect } from 'vitest';
+import { annotationSchema,mapBox } from '../electron/guide-types';
+it('maps OCR pixel bounds to logical display coordinates and rejects invalid targets',()=>{const box={x0:100,y0:50,x1:300,y1:100,text:'sample',confidence:90};expect(mapBox(box,{width:1000,height:500},{width:2000,height:1000})).toEqual({x:200,y:100,width:400,height:100});expect(()=>mapBox({...box,x1:1100},{width:1000,height:500},{width:2000,height:1000})).toThrow();expect(annotationSchema.safeParse({index:0,shape:'arrow',label:'line',step:1}).success).toBe(true);expect(annotationSchema.safeParse({index:100,shape:'arrow',label:'line',step:1}).success).toBe(false);});
