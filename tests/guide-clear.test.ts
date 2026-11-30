@@ -1,0 +1,3 @@
+import { it,expect } from 'vitest';
+import { runOllamaAgent } from '../electron/ollama-agent';
+it('does not expose a model-controlled clear action',async()=>{let body='';const fake:typeof fetch=async(_url,init)=>{body=String(init?.body);return new Response(JSON.stringify({message:{tool_calls:[{function:{name:'clear_screen_annotations',arguments:{}}}]},done:true})+'\n');};await expect(runOllamaAgent({model:'test',messages:[{role:'user',content:'Explain the drawing'}]},new AbortController().signal,{allowed:()=>true,filesAllowed:()=>false,screenAllowed:()=>true,search:async()=>({}),copy:async()=>({}),approveDisclosure:async()=>false},()=>{},fake)).rejects.toThrow('Required permission revoked');expect(body).not.toContain('clear_screen_annotations');});

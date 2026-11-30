@@ -1,0 +1,3 @@
+import { it,expect } from 'vitest';
+import { runOllamaAgent } from '../electron/ollama-agent';
+it.skipIf(process.env.SAKA_LIVE_OLLAMA!=='1')('real local model selects the supported application tool',async()=>{let chosen='';await runOllamaAgent({model:'qwen3:1.7b',messages:[{role:'user',content:'Please open Windows Notepad.'}]},AbortSignal.timeout(120000),{allowed:()=>true,filesAllowed:()=>false,launchAllowed:()=>true,launch:async name=>{chosen=name;return {status:'process_started',windowVerified:false};},search:async()=>({}),copy:async()=>({}),approveDisclosure:async()=>false},()=>{});expect(chosen).toBe('notepad');},150000);

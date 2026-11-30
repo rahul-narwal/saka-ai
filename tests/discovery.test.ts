@@ -1,0 +1,4 @@
+import { it,expect } from 'vitest';
+import { createServer } from 'node:http';
+import { discoverLocal } from '../electron/discovery';
+it('discovers installed models from a local server',async()=>{const server=createServer((_req,res)=>{res.writeHead(200,{'content-type':'application/json'});res.end(JSON.stringify({models:[{name:'test:latest',size:2048}]}));});await new Promise<void>(resolve=>server.listen(0,'127.0.0.1',resolve));try{const addr=server.address();if(!addr||typeof addr==='string')throw new Error('No port');const result=await discoverLocal('test GPU',`http://127.0.0.1:${addr.port}`);expect(result.running).toBe(true);expect(result.models[0].name).toBe('test:latest');expect(result.ramGB).toBeGreaterThan(0);}finally{await new Promise<void>((resolve,reject)=>server.close(err=>err?reject(err):resolve()));}});

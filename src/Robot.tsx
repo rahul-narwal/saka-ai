@@ -1,0 +1,8 @@
+import React from 'react';
+
+export function Robot({thinking,error}:{thinking:boolean;error:boolean}){
+ return <svg className={`robot ${thinking?'thinking':''} ${error?'robot-error':''}`} viewBox="0 0 140 142" role="img" aria-label={error?'SAKA needs attention':thinking?'SAKA is thinking':'SAKA robot companion'}>
+  <defs><linearGradient id="shell" x1="0" y1="0" x2="1" y2="1"><stop stopColor="#c5f6ff"/><stop offset=".55" stopColor="#58c8eb"/><stop offset="1" stopColor="#2d70c8"/></linearGradient><linearGradient id="face" x1="0" y1="0" x2="0" y2="1"><stop stopColor="#182f4b"/><stop offset="1" stopColor="#081323"/></linearGradient></defs>
+  <g className="robot-float"><path d="M70 18V9" stroke="#66d8f5" strokeWidth="4" strokeLinecap="round"/><circle cx="70" cy="7" r="4" fill="#b6f8ff"/><path d="M34 87 Q22 85 21 99" fill="none" stroke="#4aa7d5" strokeWidth="8" strokeLinecap="round"/><path d="M106 87 Q118 85 119 99" fill="none" stroke="#4aa7d5" strokeWidth="8" strokeLinecap="round"/><rect x="35" y="75" width="70" height="51" rx="22" fill="url(#shell)" stroke="#a4ecfb" strokeWidth="2"/><rect x="51" y="87" width="38" height="20" rx="10" fill="#1a567c" opacity=".7"/><path d="M63 96h14" stroke="#a9f5ff" strokeWidth="3" strokeLinecap="round"/><path d="M49 126v5M91 126v5" stroke="#409dcc" strokeWidth="8" strokeLinecap="round"/><rect x="16" y="20" width="108" height="68" rx="29" fill="url(#shell)" stroke="#bbf5ff" strokeWidth="2"/><rect x="25" y="29" width="90" height="50" rx="22" fill="url(#face)"/><g className="eyes"><ellipse cx="50" cy="52" rx="7" ry="9" fill="#94f3ff"/><ellipse cx="90" cy="52" rx="7" ry="9" fill="#94f3ff"/></g><path d="M63 67q7 5 14 0" stroke="#6bd7ee" strokeWidth="2.5" strokeLinecap="round" fill="none"/></g>
+ </svg>;
+}
